@@ -1,0 +1,35 @@
+image: openjdk:17-jdk-jammy
+
+variables:
+  ANDROID_COMPILE_SDK: "35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+
+before_script:
+  - apt-get update -qq
+  - apt-get install -y -qq wget unzip > /dev/null
+  - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  - mkdir -p android-sdk/cmdline-tools
+  - unzip -q commandlinetools-linux-11076708_latest.zip -d android-sdk/cmdline-tools
+  - mv android-sdk/cmdline-tools/cmdline-tools android-sdk/cmdline-tools/latest
+  - export ANDROID_HOME=$PWD/android-sdk
+  - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+  - yes | sdkmanager --licenses > /dev/null || true
+  - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+
+build_apk:
+  stage: build
+  script:
+    - |
+      if [ -f TelegramDemo.zip ]; then
+        echo "Распаковываю архив..."
+        unzip -q TelegramDemo.zip
+        cd TelegramDemo
+      fi
+    - chmod +x gradlew
+    - ./gradlew assembleDebug --stacktrace
+  artifacts:
+    name: "TelegramDemo-APK"
+    paths:
+      - TelegramDemo/app/build/outputs/apk/debug/app-debug.apk
+      - app/build/outputs/apk/debug/app-debug.apk
+    expire_in: 7 days
